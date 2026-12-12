@@ -1,0 +1,192 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kestrel / Formation Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0e13;color:#f6f8fa;font:14px system-ui,sans-serif;--a:#abf573;--b:#29323c;--m:#a8b5c2}header,nav,.row,footer,button,.bar{display:flex;align-items:center;gap:10px}header{height:66px;padding:0 22px;border-bottom:1px solid var(--b);background:#10151b}h1{font-size:18px;letter-spacing:3px}header span{border-left:1px solid #394452;padding-left:18px;color:#c1ccd6;margin-left:6px}button,select{background:#1d252e;color:#e7edf3;border:1px solid #34404c;border-radius:7px;padding:10px 13px;cursor:pointer;font:inherit;justify-content:center}button:hover,select:hover{border-color:var(--a)}.lime,.chosen{background:var(--a);color:#132207;font-weight:600;border-color:transparent}.right{margin-left:auto}main{display:grid;grid-template-columns:1fr 322px;gap:16px;padding:16px;min-height:calc(100dvh - 66px)}section,aside,article,dialog{background:#11171e;border:1px solid var(--b);border-radius:12px;overflow:hidden}#left{display:grid;grid-template-rows:1fr auto;gap:14px;min-width:0}section,aside{display:flex;flex-direction:column}.bar,footer{padding:12px 16px;flex-wrap:wrap}.bar{border-bottom:1px solid var(--b)}h2{font-size:17px;margin:0}small,.cap,code,time,td{font:13px Consolas,monospace}.cap{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--m)}.green,a{color:var(--a)}#scene{position:relative;flex:1;min-height:405px}#world,video,#marks{position:absolute;width:100%;height:100%;inset:0}#world{touch-action:none;cursor:grab}.overlay{position:absolute;left:18px;top:15px;pointer-events:none;line-height:1.8;color:#b5c9db}#readout{position:absolute;bottom:15px;left:18px;right:18px;display:flex;gap:24px;pointer-events:none;flex-wrap:wrap}b{font-size:17px;display:block;font-weight:500;margin-top:4px;color:white;letter-spacing:0;text-transform:none}footer{border-top:1px solid var(--b)}.block{padding:16px;border-bottom:1px solid var(--b)}.block:last-child{border:0}#camview{position:relative;aspect-ratio:1.73;background:radial-gradient(#1e2935,#0e141b);border:1px solid #384653;border-radius:8px;overflow:hidden;margin:13px 0;display:grid;place-items:center}video{transform:scaleX(-1)}p{line-height:1.5;color:#c2ced8;margin:10px 0}#hint{min-height:42px;font-size:13px}#cam,.grow{flex:1}nav{gap:6px;margin:12px 0}nav button{flex:1;padding:9px 3px;flex-direction:column;font-size:13px}label{display:flex;justify-content:space-between;margin:12px 0 5px;color:#bbc7d1}input{width:100%;accent-color:var(--a);margin:0}output{color:var(--a);font:14px Consolas,monospace}article{padding:12px 16px}table{border-collapse:collapse;width:100%;text-align:right}td,th{padding:6px 2px;border-bottom:1px solid #242e38}tr:last-child td{border:0}td:first-child,th:first-child{text-align:left}th{font:13px system-ui;color:var(--m)}.sub{color:var(--m);font-size:13px}kbd{font:13px monospace;padding:2px 5px;background:#25303a;border-radius:4px;color:white}dialog{color:white;max-width:min(700px,94vw);max-height:88dvh;overflow:auto;padding:26px;font-size:16px}dialog::backdrop{background:#000a}section:fullscreen{border-radius:0}#guide{display:grid;place-items:center;gap:10px}#alert{position:absolute;top:15px;right:16px;font:13px monospace;color:#aceaff}#stop{color:#ffc59a}.block select{width:100%}
+@media(max-width:940px){main{grid-template-columns:1fr 272px;padding:8px;gap:8px}#readout{gap:12px}header span{display:none}footer button,.bar button,select{padding:8px}article{overflow:auto}}@media(max-width:745px){main{display:flex;flex-direction:column}header{padding:8px;height:auto;flex-wrap:wrap}header h1{font-size:15px}header button{font-size:12px}#scene{min-height:450px}td,th{font-size:12px}article{padding:8px}#camview{max-height:250px}#readout b{font-size:14px}.cap{font-size:11px}#alert{top:68px;left:18px}}
+</style>
+<header><svg width="34" height="34" viewBox="0 0 40 36" fill="#abf573"><path d="M0 5h12l9 13L36 0h4L21 31zM0 16h8l12 18H11zM28 26l11-15-6 20z"/></svg><h1>KESTREL</h1><span>Formation Lab</span><button class=right id=info>Model &amp; controls</button><button id=csv>Export CSV</button></header>
+<main><div id=left><section id=stage><div class=bar><h2>Flight volume</h2><small class="green right" id=mode>● HOLD</small><select id=view aria-label="View"><option>Orbit</option><option>Top down</option><option>Front</option></select><button id=full title="Fullscreen">⛶</button></div><div id=scene><canvas id=world></canvas><div class=overlay><div class=cap>Simulation &nbsp; / &nbsp; ENU</div><time id=clock></time></div><div id=alert></div><div id=readout></div></div>
+<footer><button id=pause>Ⅱ Pause</button><button id=reset>Reset</button><button id=demo>Fly figure eight</button><button id=stop class=right>Hold · Space</button></footer></section>
+<article><div class=row><h2>Vehicle telemetry</h2><small class="right sub" id=ros>LOCAL · 100 Hz physics</small></div><table><thead><tr><th>Vehicle</th><th>East m</th><th>North m</th><th>Up m</th><th>m/s</th><th>Tilt °</th><th>Thrust N</th></tr></thead><tbody id=rows></tbody></table></article></div>
+<aside><div class=block><div class=row><h2>Hand control</h2><small id=state class="right cap">Camera off</small></div>
+<div id=camview><div id=guide><svg width=64 height=64 viewBox="0 0 64 64" fill=none stroke="#a9f779" stroke-width=2 stroke-linecap=round><path d="M4 17V4h13M47 4h13v13M4 47v13h13M47 60h13V47M21 34V15q3-6 6 0v12-17q3-6 6 0v17-14q3-6 6 0v16-10q3-5 6 0v20c0 20-21 19-25 9L10 32q0-6 5-4l6 6"/></svg><span class=sub>Show one open hand</span></div><video muted playsinline id=video></video><canvas id=marks></canvas></div>
+<div class=row><button class=lime id=cam>Enable camera</button><button id=arm disabled>Engage</button></div>
+<p id=hint>Center your palm and engage. Move it left or right to steer east–west, up or down to steer north–south.</p>
+<select id=tracker aria-label="Hand tracker"><option>Hand landmarks · online setup</option><option>Color marker · offline</option></select></div>
+<div class=block><div class=cap>Formation</div><nav id=forms></nav><label for=heightSet>Target altitude <output id=alt></output></label><input type=range min=1 max=6 step=.1 value=2.5 id=heightSet><label for=spacing>Spacing <output id=spaceOut></output></label><input type=range min=1.5 max=3.5 step=.1 value=2.5 id=spacing><label for=wind>East wind <output id=windOut></output></label><input type=range min=0 max=6 step=.5 value=0 id=wind></div>
+<div class=block><div class=cap>Manual control</div><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &nbsp; Move formation</p><p><kbd>Q</kbd> <kbd>E</kbd> &nbsp; Descend / climb</p><div class=sub>Drag to orbit · Scroll to zoom</div></div></aside></main>
+<dialog id=help><button class=right onclick="this.parentElement.close()">Close</button><h2>Four-vehicle flight experiment</h2>
+<p>Start with the figure eight. Change the wind and compare tracking error with minimum separation. Hold freezes the reference while each controller brakes. Reset restores hover. All distances use meters in an east, north, up frame.</p>
+<h3>Camera control</h3><p>Allow camera access, hold an open palm in the center, then click Engage with your other hand. The mirrored palm center commands horizontal velocity up to 2 m/s per axis. An open hand requires three extended fingers. Close your hand to hold. Tracking loss for 250 ms disengages control. Re-engage at center. Use Q/E for altitude. Space cancels motion commands. Closing this panel leaves the swarm holding.</p>
+<p>Landmark mode downloads MediaPipe code and model weights. Frames are processed in the browser. For offline use, select Color marker and put a bright saturated object on your hand, centered inside the ring. Engage samples its color. Use a plain background with no matching colors. This mode tracks color only. Remove the marker to disengage.</p>
+<h3>Dynamics and evidence</h3><p>Each vehicle has independent translation, unit quaternion attitude, body angular velocity and four lagged rotor thrust states. The simulator integrates m dv/dt = R[0,0,Σf] − mg e₃ − c|v−w|(v−w) and J dω/dt = τ − ω × Jω with 10 ms steps. Position and velocity feedback set desired thrust direction. Attitude feedback and a plus-frame mixer distribute thrust and differential yaw torque. The four aircraft follow shared formation offsets with pairwise repulsion below 1.25 m.</p>
+<p>Illustrative values per aircraft: mass 1.2 kg, arm 0.24 m, diagonal inertia [0.018, 0.018, 0.032] kg m², drag coefficient lumped to 0.055 kg/m, rotor limit 7 N, motor time constant 55 ms, yaw moment per thrust 0.016 m. Gravity 9.80665 m/s². Reference positions are rate limited. RMS error uses the four filtered position references. Separation is center to center. CSV samples every 0.1 simulated seconds for the last five minutes.</p>
+<p>Ideal state feedback and shared commands. No calibrated airframe, sensor noise, radio transport model, propwash or contact solver. A proximity alert is diagnostic. No guarantee of collision avoidance. Simulation only. The optional ROS 2 adapter publishes telemetry and cannot drive aircraft.</p>
+<p><a target=_blank href="https://andrew.gibiansky.com/downloads/pdf/Quadcopter%20Dynamics%2C%20Simulation%2C%20and%20Control.pdf">Gibiansky · Quadcopter Dynamics, Simulation, and Control</a><br><a target=_blank href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js">Google · MediaPipe Hand Landmarker</a></p></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),{sin,cos,hypot,atan2,sqrt,PI,abs,min,max}=Math,clamp=(x,l,h)=>min(h,max(l,x)),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),norm=a=>hypot(...a),unit=a=>mul(a,1/(norm(a)||1)),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0)
+const dt=.01,g=9.80665,m=1.2,J=[.018,.018,.032],L=.24,K=.016,zero=()=>[0,0,0],forms=[[[-.5,-.5],[-.5,.5],[.5,.5],[.5,-.5]],[[-1.5,0],[-.5,0],[.5,0],[1.5,0]],[[-1.5,-.4],[-.5,.4],[.5,.4],[1.5,-.4]]]
+function axes([w,x,y,z]){return [[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)],[2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x)],[2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)]]}
+function vehicle(p){return {p,v:zero(),q:[1,0,0,0],o:zero(),f:Array(4).fill(m*g/4),ref:p.slice(),rv:zero(),trail:[]}}
+function physics(a,rep,w){
+let [X,Y,Z]=axes(a.q),acc=add(add(mul(sub(a.ref,a.p),4),mul(sub(a.rv,a.v),3.45)),rep)
+let F=mul([...mul(unit(acc.slice(0,2)),min(5,hypot(acc[0],acc[1]))),g+clamp(acc[2],-4,5)],m),zd=unit(F),yd=unit(cross(zd,[1,0,0])),xd=cross(yd,zd)
+let err=[dot(Z,yd)-dot(Y,zd),dot(X,zd)-dot(Z,xd),dot(Y,xd)-dot(X,yd)]
+let [u,v,r]=err.map((e,i)=>J[i]*(34*e-12*a.o[i])),b=dot(F,Z)/4,yaw=r/(4*K)
+let cmd=[b-v/(2*L)+yaw,b+u/(2*L)-yaw,b+v/(2*L)+yaw,b-u/(2*L)-yaw]
+a.f=a.f.map((x,i)=>x+(clamp(cmd[i],0,7)-x)*(1-Math.exp(-dt/.055)))
+let [f,h,j,k]=a.f,tau=[L*(h-k),L*(j-f),K*(f-h+j-k)],gyro=cross(a.o,a.o.map((x,i)=>x*J[i]))
+a.o=a.o.map((x,i)=>x+dt*(tau[i]-gyro[i])/J[i])
+let [s,x,y,z]=a.q,[p,q,r1]=a.o
+a.q=unit(add(a.q,mul([-x*p-y*q-z*r1,s*p+y*r1-z*q,s*q+z*p-x*r1,s*r1+x*q-y*p],dt/2)))
+let rel=sub(a.v,[w,0,0]),dv=add(sub(mul(Z,(f+h+j+k)/m),[0,0,g]),mul(rel,-.055*norm(rel)/m))
+a.v=add(a.v,mul(dv,dt));a.p=add(a.p,mul(a.v,dt))
+}
+let drones,center,form=0,step,paused=false,auto=false,start,origin,keys=new Set,armed=false,hand=[0,0],historyRows=[],gap,rms
+function goal(i){return add(center,[...mul(forms[form][i],+$('spacing').value),0])}
+function metrics(){gap=Infinity;rms=0;drones.forEach((a,i)=>{rms+=norm(sub(a.ref,a.p))**2;for(let j=0;j<i;j++)gap=min(gap,norm(sub(a.p,drones[j].p)))});rms=sqrt(rms/4)}
+function tick(){
+step++;let t=(step-start)*dt,key=k=>+keys.has(k)
+if(auto){let u=t*.42;center[0]=origin[0]+2.8*sin(u);center[1]=origin[1]+1.45*sin(2*u)}
+else {let vel=armed?hand:[key('d')-key('a'),key('w')-key('s')];for(let i=0;i<2;i++)center[i]=clamp(center[i]+2*dt*vel[i],-6,6)}
+center[2]=clamp(center[2]+dt*(key('e')-key('q')),1,6)
+let reps=drones.map(()=>zero())
+drones.forEach((a,i)=>{let e=sub(goal(i),a.ref),sv=mul(unit(e),min(2.4,3*norm(e)));a.rv=add(a.rv,mul(sub(sv,a.rv),.05));a.ref=add(a.ref,mul(a.rv,dt))
+for(let j=0;j<i;j++){let d=sub(a.p,drones[j].p),push=mul(unit(d),max(0,1.25-norm(d))*12);reps[i]=add(reps[i],push);reps[j]=sub(reps[j],push)}})
+drones.forEach((a,i)=>physics(a,reps[i],+$('wind').value));metrics()
+if(step%10===0){drones.forEach((a,i)=>{a.trail.push(a.p);if(a.trail.length>100)a.trail.shift();historyRows.push([step*dt,i+1,...a.p,...a.v,...a.q,...a.o,...a.f,...a.ref,gap,rms,+$('wind').value,form].map(x=>x.toFixed(5)).join(','))});if(historyRows.length>12000)historyRows.splice(0,4)}
+}
+
+const canvas=$('world'),C=canvas.getContext('2d'),colors=['#baff74','#69dbff','#ffbe6c','#c1a4ff']
+let az=.43,el=.57,scale=1
+function draw(){
+let W=canvas.clientWidth,H=canvas.clientHeight,dpr=min(devicePixelRatio,2)
+if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=W*dpr;canvas.height=H*dpr}
+C.setTransform(dpr,0,0,dpr,0,0)
+let bg=C.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0c131f');bg.addColorStop(.55,'#192c3c');bg.addColorStop(1,'#0e1821');C.fillStyle=bg;C.fillRect(0,0,W,H)
+let right=[cos(az),sin(az),0],up=[-sin(az)*sin(el),cos(az)*sin(el),cos(el)],toward=cross(right,up),focus=mul(drones.reduce((s,a)=>add(s,a.p),zero()),.25),extent=max(...drones.map(a=>norm(sub(a.p,focus)))),pix=scale*min(W/(2*extent+3.3),H/(4.8+extent*.6))
+focus[2]*=.86
+function project(p){let b=sub(p,focus),s=pix*16/max(3,16-dot(b,toward));return [W/2+s*dot(b,right),H*.46-s*dot(b,up),s]}
+function path(pts,color,l=1,fill=false){C.beginPath();pts.forEach((p,i)=>{let [x,y]=project(p);if(i)C.lineTo(x,y);else C.moveTo(x,y)});if(fill){C.closePath();C.fillStyle=color;C.fill()}else{C.strokeStyle=color;C.lineWidth=l;C.stroke()}}
+function ring(pos,x,y,r,col,fill=false){path(Array.from({length:33},(_,i)=>add(pos,add(mul(x,r*cos(i*PI/16)),mul(y,r*sin(i*PI/16))))),col,1,fill)}
+let E=[1,0,0],N=[0,1,0],U=[0,0,1]
+for(let i=-24;i<=24;i++){let x=i/2,col=i===0?'#58849b99':i%2?'#779ab013':'#87b6cd2d';path([[x,-12,0],[x,12,0]],col);path([[-12,x,0],[12,x,0]],col)}
+for(let x=-10;x<=10;x+=2)for(let y=-10;y<=10;y+=2){let [u,v]=project([x,y,0]);C.fillStyle='#92b3c775';C.fillRect(u-1,v-1,2,2)}
+let fg=C.createLinearGradient(0,0,0,H*.31);fg.addColorStop(0,'#0c131ff5');fg.addColorStop(1,'#0c131f00');C.fillStyle=fg;C.fillRect(0,0,W,H*.31)
+let order=drones.map((a,i)=>i).sort((a,b)=>dot(sub(drones[a].p,drones[b].p),toward))
+let hull=form===0?[0,1,2,3,0]:[0,1,2,3]
+C.setLineDash([5,6]);path(hull.map(i=>drones[i].p),'#b1ebfe70',1.3);C.setLineDash([])
+drones.forEach((a,i)=>{let ground=[a.p[0],a.p[1],0],co=colors[i]
+ring(ground,E,N,.38,'#04090f80',true);ring(ground,E,N,.4,co+'99');C.setLineDash([3,5]);path([ground,a.p],co+'88');C.setLineDash([])
+path(a.trail,co+'aa',1.8);ring(a.ref,E,N,.1,co)
+})
+for(let i of order){
+let a=drones[i],co=colors[i],[X,Y,Z]=axes(a.q),[u,v,s]=project(a.p),local=(x,y,z)=>add(a.p,add(mul(X,x),add(mul(Y,y),mul(Z,z))))
+let pts=[X,Y,mul(X,-1),mul(Y,-1)].map(x=>add(a.p,mul(x,L)))
+for(let p of pts){path([a.p,p],'#060b11',max(4,.068*s));path([a.p,p],'#8097a8',max(2,.032*s))
+let top=add(p,mul(Z,.056));path([p,top],'#131c22',.09*s);ring(top,X,Y,.151,co+'33',true);ring(top,X,Y,.151,co+'cd')
+let angle=step*.4+i,blade=add(mul(X,.14*cos(angle)),mul(Y,.14*sin(angle)));path([sub(top,blade),add(top,blade)],'#dbeaf688',2);ring(top,X,Y,.027,co,true)}
+let box=z=>[[-.083,-.14],[.083,-.14],[.083,.14],[-.083,.14]].map(([x,y])=>local(x,y,z)),lo=box(-.058),hi=box(.073)
+path(lo,'#070d14',1,true);for(let j=0;j<4;j++)path([lo[j],lo[(j+1)%4],hi[(j+1)%4],hi[j]],j%2?'#536878':'#263643',1,true)
+path(hi,'#e4eaf0',1,true);path([local(-.065,-.11,.08),local(.065,-.11,.08),local(.065,.055,.08),local(-.065,.055,.08)],'#233340',1,true);path([local(-.07,.106,.08),local(.07,.106,.08)],co,4)
+let ly=v-.36*s-25;C.fillStyle='#0a111bdf';C.beginPath();C.roundRect(u-27,ly,54,22,5);C.fill();C.fillStyle=co;C.font='bold 13px Consolas,monospace';C.textAlign='center';C.fillText('K-0'+(i+1),u,ly+15)
+}
+for(let [ax,label,col] of [[E,'E','#ffac83'],[N,'N','#acfa84'],[U,'U','#7ad9ff']]){let x=W-52,y=H-62,u=dot(ax,right),v=-dot(ax,up);if(hypot(u,v)<.14)continue;C.strokeStyle=C.fillStyle=col;C.beginPath();C.moveTo(x,y);C.lineTo(x+u*26,y+v*26);C.stroke();C.fillText(label,x+u*36,y+v*36+4)}
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){az-=e.movementX*.008;el=clamp(el+e.movementY*.008,.11,PI/2);$('view').selectedIndex=0}}
+canvas.onwheel=e=>{e.preventDefault();scale=clamp(scale*Math.exp(-e.deltaY*.001),.5,2)}
+$('view').onchange=e=>{[az,el]=[[.43,.57],[0,PI/2],[0,.12]][e.target.selectedIndex];scale=1}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()
+function update(){
+$('rows').innerHTML=drones.map((a,i)=>'<tr><td style="color:'+colors[i]+'">K-0'+(i+1)+'</td>'+[...a.p,norm(a.v),Math.acos(clamp(axes(a.q)[2][2],-1,1))*180/PI,a.f.reduce((s,v)=>s+v,0)].map(x=>'<td>'+x.toFixed(2)+'</td>').join('')+'</tr>').join('')
+$('clock').textContent='T + '+(step*.01).toFixed(2)+' s'
+$('mode').textContent=paused?'Ⅱ PAUSED':auto?'● FIGURE EIGHT':armed?'● HAND CONTROL':keys.size?'● MANUAL':'● HOLD'
+$('alert').textContent=gap<.85?'PROXIMITY':armed?'CAMERA ACTIVE':''
+$('readout').innerHTML=[['RMS error',rms.toFixed(2)+' m'],['Min separation',gap.toFixed(2)+' m'],['Mean altitude',(drones.reduce((s,a)=>s+a.p[2],0)/4).toFixed(2)+' m']].map(([k,v])=>'<div class=cap>'+k+'<b>'+v+'</b></div>').join('')
+$('alt').textContent=center[2].toFixed(1)+' m';$('spaceOut').textContent=$('spacing').value+' m';$('windOut').textContent=$('wind').value+' m/s'
+if(keys.has('q')||keys.has('e'))$('heightSet').value=center[2]
+}
+function hold(){keys.clear();auto=armed=false;hand=[0,0];$('arm').textContent='Engage';$('demo').textContent='Fly figure eight';if(drones){center=mul(drones.reduce((s,a)=>add(s,a.ref),zero()),.25);$('heightSet').value=center[2];for(let a of drones)a.rv=zero()}}
+function reset(){hold();center=[0,0,2.5];step=0;historyRows=[];form=0;$('forms').firstElementChild.click();$('heightSet').value=$('spacing').value=2.5;$('wind').value=0;drones=forms[0].map((_,i)=>vehicle(goal(i)));paused=false;$('pause').textContent='Ⅱ Pause';metrics();update()}
+;['Square','Line','Chevron'].forEach((name,i)=>{let b=document.createElement('button');b.innerHTML='<svg width="46" height="24">'+forms[i].map(([x,y])=>'<circle cx="'+(23+x*12)+'" cy="'+(12-y*13)+'" r="3" fill="currentColor"/>').join('')+'</svg>'+name;b.onclick=()=>{form=i;for(let el of $('forms').children)el.className=el===b?'chosen':''};$('forms').append(b)})
+$('heightSet').oninput=e=>center[2]=+e.target.value
+$('pause').onclick=()=>{paused=!paused;if(armed||keys.size)hold();$('pause').textContent=paused?'▶ Resume':'Ⅱ Pause'}
+$('stop').onclick=hold;$('reset').onclick=reset
+$('demo').onclick=()=>{if(auto)return hold();hold();if(paused)$('pause').click();auto=true;origin=center.slice();start=step;$('demo').textContent='End figure eight'}
+$('info').onclick=()=>{hold();$('help').showModal()}
+window.onkeydown=e=>{if($('help').open||e.ctrlKey||e.altKey||e.metaKey)return;let k=e.key.toLowerCase();if(k===' '){e.preventDefault();hold()}if(['w','a','s','d','q','e'].includes(k)&&!paused){if(auto||armed&&'wasd'.includes(k))hold();keys.add(k)}}
+window.onkeyup=e=>keys.delete(e.key.toLowerCase());window.onblur=hold
+$('csv').onclick=()=>{let a=document.createElement('a');a.download='Kestrel-flight.csv';a.href=URL.createObjectURL(new Blob([['time_s,id,e_m,n_m,u_m,ve,vn,vu,qw,qx,qy,qz,wx,wy,wz,f1_N,f2_N,f3_N,f4_N,ref_e,ref_n,ref_u,min_sep_m,rms_m,wind_e_mps,formation_0square_1line_2chevron',...historyRows].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+const video=$('video'),marks=$('marks'),pen=marks.getContext('2d'),preview=document.createElement('canvas'),pc=preview.getContext('2d',{willReadFrequently:true})
+let neutral=[.5,.5],stream,model,lastSeen=0,lastFrame=-1,lastTry=0,palm=null,marker=null,token=0
+marks.width=preview.width=320;marks.height=preview.height=184
+function msg(s,t){$('state').textContent=s;$('hint').textContent=t}
+function off(){token++;hold();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;marker=palm=null;lastSeen=0;lastFrame=-1;pen.clearRect(0,0,320,184);$('guide').style.visibility='visible';$('cam').textContent='Enable camera';$('arm').disabled=true;msg('Camera off','Center an open palm or a bright marker in the ring. Engage to steer. Space holds position.')}
+$('tracker').onchange=off
+$('cam').onclick=async()=>{
+if(stream||$('cam').textContent==='Cancel')return off()
+let id=++token;$('cam').textContent='Cancel';msg('Starting','Allow camera access in your browser. Video stays on this device.')
+try{
+let src=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:640},height:{ideal:368},facingMode:'user'}})
+if(id!==token){src.getTracks().forEach(t=>t.stop());return}
+stream=src;video.srcObject=src;src.getVideoTracks()[0].onended=()=>{if(id===token)off()};await video.play();if(id!==token)return
+$('guide').style.visibility='hidden';$('cam').textContent='Stop camera'
+if(!$('tracker').selectedIndex&&!model){
+msg('Loading','Loading hand landmarks. If internet access is limited, select Color marker below.')
+try{
+let root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',api=await import(root+'/vision_bundle.mjs'),wasm=await api.FilesetResolver.forVisionTasks(root+'/wasm')
+if(id!==token)return
+let loaded=await api.HandLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.65,minTrackingConfidence:.6})
+if(id!==token){loaded.close();return}model=loaded
+}catch(e){if(id!==token)return;$('tracker').selectedIndex=1;msg('Marker mode','Landmarks unavailable. Center a bright colored marker in the ring and click Engage.');$('arm').disabled=false;return}}
+$('arm').disabled=false;msg('Standby',$('tracker').selectedIndex?'Place a vivid colored object in the center ring. Click Engage to sample its color.':'Center an open palm in the ring, then click Engage. Close your fist to hold.')
+}catch(e){if(id===token){off();msg('Unavailable','Check camera permission or open via localhost. WASD and the figure eight work without video.')}}}
+function sample(d,i){let r=d[i],g=d[i+1],b=d[i+2],t=r+g+b;if(t<85||max(r,g,b)-min(r,g,b)<58)return null;return [r/t,g/t,b/t]}
+function trackColor(data,color){
+let x=0,y=0,n=0
+for(let i=0;i<data.length;i+=8){let c=sample(data,i);if(c&&(c[0]-color[0])**2+(c[1]-color[1])**2+(c[2]-color[2])**2<.009){x+=(i/4)%320;y+=Math.floor(i/1280);n++}}
+return n>65&&n<5300?[x/n/320,y/n/184]:null}
+function openPalm(l){let fingers=[8,12,16,20].filter(i=>hypot(l[i].x-l[0].x,l[i].y-l[0].y)>1.18*hypot(l[i-2].x-l[0].x,l[i-2].y-l[0].y))
+return fingers.length>=3?[1-l[9].x*.65-l[0].x*.35,l[9].y*.65+l[0].y*.35]:null}
+$('arm').onclick=()=>{
+if(armed){hold();msg('Standby','Center your hand and engage again.');return}
+let now=performance.now()
+if($('tracker').selectedIndex){marker=sample(pc.getImageData(160,92,1,1).data,0);if(!marker)return msg('Retry','Cover the exact center with a brightly colored object.');palm=trackColor(pc.getImageData(0,0,320,184).data,marker);lastSeen=now}
+if(!palm||now-lastSeen>250||hypot((palm[0]-.5)*320,(palm[1]-.5)*184)>31)return msg('Retry','Move the tracking dot inside the center ring, then engage.')
+hold();if(paused)$('pause').click();neutral=palm.slice();armed=true;$('arm').textContent='Release';msg('Engaged','Move away from center to fly. Return to center to brake. Space disengages.')
+}
+function camera(now){
+if(armed&&now-lastSeen>250){hold();msg('Signal lost','Center your hand and engage again.')}if(!stream||video.readyState<2||$('arm').disabled)return
+if(now-lastTry>=40&&video.currentTime!==lastFrame){
+lastTry=now;lastFrame=video.currentTime;pen.clearRect(0,0,320,184);pen.strokeStyle='#bbff88';pen.lineWidth=1.5;pen.beginPath();pen.arc(armed?neutral[0]*320:160,armed?neutral[1]*184:92,31,0,7);pen.stroke();pen.fillStyle='#baff7a';pen.fillRect(158,90,4,4)
+if($('tracker').selectedIndex){pc.setTransform(-1,0,0,1,320,0);pc.drawImage(video,0,0,320,184);palm=marker?trackColor(pc.getImageData(0,0,320,184).data,marker):null}
+else{
+let l=model.detectForVideo(video,now).landmarks[0];palm=l?openPalm(l):null
+if(l){for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]]){pen.beginPath();for(let i of chain)pen.lineTo((1-l[i].x)*320,l[i].y*184);pen.stroke()}for(let p of l)pen.fillRect((1-p.x)*320-2,p.y*184-2,4,4)
+if(!palm&&armed){hold();msg('Standby','Hand closed. Open your palm and engage again.')}}}
+if(!armed&&['Standby','Palm ready'].includes($('state').textContent)&&!$('tracker').selectedIndex){
+$('state').textContent=palm?'Palm ready':'Standby'}
+if(palm){lastSeen=now;pen.beginPath();pen.arc(palm[0]*320,palm[1]*184,7,0,7);pen.fill()
+if(armed)hand=[palm[0]-neutral[0],neutral[1]-palm[1]].map((v,i)=>hand[i]*.55+.45*Math.sign(v)*clamp((abs(v)-.09)/.25,0,1))}
+else hand=[0,0]
+}
+if(armed&&now-lastSeen>250){hold();msg('Signal lost','Holding position. Center your hand and engage again.')}
+}
+window.addEventListener('pagehide',off)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){off();if(!paused)$('pause').click()}})
+let prev=performance.now(),accum=0,ui=0
+reset()
+function frame(now){
+let elapsed=now-prev;prev=now
+if(armed&&elapsed>250){hold();msg('Standby','Tracking interrupted. Engage again.')}
+try{camera(now)}catch(e){off();msg('Tracking error','Select Color marker or use keyboard control.')}
+if(!paused){accum+=min(elapsed,100);while(accum>=10){tick();accum-=10}}
+if(now-ui>80){ui=now;update();if(stream&&!$('arm').disabled&&!armed&&$('state').textContent==='Engaged')msg('Standby','Center your hand and engage again.')}
+draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+if(location.origin==='http://127.0.0.1:8741'){
+let busy=false,localOnly=false
+setInterval(async()=>{if(localOnly||busy||paused)return;busy=true
+try{let res=await fetch('/telemetry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:step*dt,poses:drones.map(a=>[...a.p,...a.q])})});if(res.status===503)localOnly=true;$('ros').textContent=res.ok?'ROS 2 · POSES':'LOCAL ONLY'}catch{$('ros').textContent='BRIDGE OFFLINE'}finally{busy=false}},100)}
+</script></html>
